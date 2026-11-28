@@ -144,13 +144,15 @@ function Analytics() {
 }
 
 function Enquiries({ onChange }: { onChange: () => void }) {
-  const [rows, setRows] = useState<any[] | null>(null), [f, setF] = useState(''), [err, setErr] = useState('');
-  const load = useCallback(() => api('enquiries' + (f ? '?status=' + f : '')).then(j => setRows(j.rows)).catch(e => setErr(e.message)), [f]);
-  useEffect(() => { load(); }, [load]);
+  const [rows, setRows] = useState<any[] | null>(null), [f, setF] = useState(''), [q, setQ] = useState(''), [err, setErr] = useState('');
+  const load = useCallback(() => api('enquiries?status=' + f + '&q=' + encodeURIComponent(q)).then(j => setRows(j.rows)).catch(e => setErr(e.message)), [f, q]);
+  useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t); }, [load]);
   async function setStatus(id: number, status: string) { await api('enquiries', 'PATCH', { id, status }); await load(); onChange(); }
   async function del(id: number) { if (!confirm('Delete this enquiry for good?')) return; await api('enquiries?id=' + id, 'DELETE'); await load(); onChange(); }
   return (<>
     <div className="row"><h1 className="sp">Enquiries</h1>
+      <input className="inp" style={{ width: '12rem' }} type="search" placeholder="Search" aria-label="Search enquiries" value={q} onChange={e => setQ(e.target.value)} />
+      <a className="btn ghost sm" href="/api/admin/export" download>Export CSV</a>
       <select className="inp" style={{ width: 'auto' }} value={f} onChange={e => setF(e.target.value)} aria-label="Filter"><option value="">All</option><option value="new">New</option><option value="read">Read</option><option value="replied">Replied</option><option value="archived">Archived</option></select></div>
     {err && <div className="msg err">{err}</div>}
     <div className="card">
@@ -239,12 +241,27 @@ function ProjectForm({ p, onClose, onSaved }: { p: P; onClose: () => void; onSav
   );
 }
 
-const FIELDS: [string, string, 'text' | 'area' | 'date'][] = [
-  ['name', 'Your name', 'text'], ['role', 'Role', 'text'], ['location', 'Location', 'text'], ['heroEyebrow', 'Line above your name', 'text'],
-  ['heroLede', 'Intro under your name', 'area'], ['aboutQuote', 'About quote (wrap a word in *stars* to highlight it)', 'area'], ['contactHeading', 'Contact heading', 'text'],
-  ['availableText', 'Availability text', 'text'], ['whatsapp', 'WhatsApp number (country code + number, digits only)', 'text'], ['phone', 'Phone number (as shown after Show)', 'text'],
-  ['email', 'Email', 'text'], ['dob', 'Date of birth (only your age is shown)', 'date'], ['languages', 'Languages', 'text'], ['education', 'Education', 'text'],
-  ['behanceUrl', 'Behance link', 'text'], ['portfolioUrl', 'Portfolio site link', 'text'],
+type F = [string, string, 'text' | 'area' | 'date' | 'tall'];
+const GROUPS: [string, F[]][] = [
+  ['Hero and profile', [
+    ['name', 'Your name', 'text'], ['role', 'Role', 'text'], ['location', 'Location', 'text'], ['heroEyebrow', 'Line above your name', 'text'],
+    ['heroLede', 'Intro under your name', 'area'], ['availableText', 'Availability text', 'text'],
+    ['phone', 'Phone number (as shown after Show)', 'text'], ['email', 'Email', 'text'], ['dob', 'Date of birth (only your age is shown)', 'date'],
+    ['languages', 'Languages', 'text'], ['education', 'Education', 'text'], ['behanceUrl', 'Behance link', 'text'], ['portfolioUrl', 'Portfolio site link', 'text']]],
+  ['About section (one item per line)', [
+    ['aboutQuote', 'Big quote (wrap a word in *stars* to highlight it)', 'area'],
+    ['makesTitle', 'First column title', 'text'], ['makes', 'First column items', 'tall'],
+    ['toolsTitle', 'Second column title', 'text'], ['toolsList', 'Second column items', 'tall'],
+    ['alsoTitle', 'Third column title', 'text'], ['also', 'Third column items. Use "Title | small note" on each line', 'tall']]],
+  ['Contact and WhatsApp', [
+    ['contactHeading', 'Contact heading', 'text'], ['contactIntro', 'Text above the form', 'area'],
+    ['whatsapp', 'WhatsApp number (country code + number, digits only)', 'text'],
+    ['needOptions', 'Choices in "What do you need?" (one per line)', 'tall'],
+    ['waTemplate', 'Message sent to you. Use {name}, {need} and {details} where they should go', 'tall'],
+    ['waProfileMsg', 'Message from the profile card WhatsApp button', 'area']]],
+  ['Search and sharing', [
+    ['seoTitle', 'Page title (blank = name and role)', 'text'], ['seoDescription', 'Description for Google and link previews (blank = intro)', 'area'],
+    ['seoImage', 'Link preview image (blank = first piece). Use a /work/... path or https link', 'text']]],
 ];
 function Settings({ email }: { email: string }) {
   const [s, setS] = useState<any>(null), [msg, setMsg] = useState(''), [err, setErr] = useState(''), [up, setUp] = useState(false);
@@ -265,7 +282,9 @@ function Settings({ email }: { email: string }) {
     <form className="card form" onSubmit={save}>
       <div className="row"><img className="thumb" style={{ borderRadius: '50%' }} src={s.profilePhoto} alt="" /><label className="f sp">Profile photo<input type="file" accept="image/*" onChange={e => photo(e.target.files?.[0])} /></label></div>
       {up && <p className="mute small">Uploading…</p>}
-      {FIELDS.map(([k, l, t]) => <label className="f" key={k}>{l}{t === 'area' ? <textarea value={s[k] || ''} onChange={e => set(k, e.target.value)} /> : <input type={t === 'date' ? 'date' : 'text'} value={s[k] || ''} onChange={e => set(k, e.target.value)} />}</label>)}
+      {GROUPS.map(([title, fields]) => <fieldset key={title} className="grp"><legend>{title}</legend>
+        {fields.map(([k, l, t]) => <label className="f" key={k}>{l}{t === 'area' || t === 'tall' ? <textarea style={t === 'tall' ? { minHeight: '9rem' } : undefined} value={s[k] || ''} onChange={e => set(k, e.target.value)} /> : <input type={t === 'date' ? 'date' : 'text'} value={s[k] || ''} onChange={e => set(k, e.target.value)} />}</label>)}
+      </fieldset>)}
       <div className="form" style={{ gap: '.5rem' }}>
         {([['available', 'Show "available" badge'], ['showPhone', 'Show mobile number in profile card (hidden until tapped)'], ['showEmail', 'Show email in profile card (hidden until tapped)'], ['showAge', 'Show age in profile card']] as [string, string][]).map(([k, l]) =>
           <label className="chk" key={k}><input type="checkbox" checked={!!s[k]} onChange={e => set(k, e.target.checked)} />{l}</label>)}
@@ -274,6 +293,7 @@ function Settings({ email }: { email: string }) {
       <div><button className="btn" disabled={up}>Save settings</button></div>
     </form>
     <Password email={email} />
+    <Data />
   </>);
 }
 
@@ -291,5 +311,22 @@ function Password({ email }: { email: string }) {
       {msg && <div className="msg ok">{msg}</div>}{err && <div className="msg err">{err}</div>}
       <div><button className="btn">Change password</button></div>
     </form>
+  );
+}
+
+function Data() {
+  const [days, setDays] = useState(90), [msg, setMsg] = useState(''), [err, setErr] = useState('');
+  async function go() {
+    if (!confirm(`Delete analytics older than ${days} days? This cannot be undone.`)) return;
+    setMsg(''); setErr('');
+    try { const j = await api('maintenance', 'POST', { action: 'clear-analytics', olderThanDays: days }); setMsg(`Removed ${j.deleted} old analytics records.`); } catch (x: any) { setErr(x.message); }
+  }
+  return (
+    <div className="card form" style={{ marginTop: '1.2rem' }}>
+      <h2>Data</h2>
+      <p className="mute small" style={{ margin: 0 }}>Download all enquiries from the Enquiries tab. Here you can tidy old visit records.</p>
+      <div className="row"><span>Delete analytics older than</span><input className="inp" style={{ width: '6rem' }} type="number" min={0} max={3650} value={days} onChange={e => setDays(+e.target.value)} aria-label="Days" /><span>days</span><button className="btn danger sm" onClick={go}>Delete</button></div>
+      {msg && <div className="msg ok">{msg}</div>}{err && <div className="msg err">{err}</div>}
+    </div>
   );
 }

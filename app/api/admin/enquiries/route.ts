@@ -4,10 +4,12 @@ import { json } from '@/lib/util';
 
 const ST = ['new', 'read', 'replied', 'archived'];
 export const GET = admin(async (req) => {
-  const s = new URL(req.url).searchParams.get('status');
-  const rows = s && ST.includes(s)
-    ? await query('select id,name,need,details,status,created_at from enquiries where status=$1 order by created_at desc limit 500', [s])
-    : await query('select id,name,need,details,status,created_at from enquiries order by created_at desc limit 500');
+  const u = new URL(req.url).searchParams;
+  const s = u.get('status'), q = (u.get('q') || '').trim().slice(0, 80);
+  const where: string[] = [], args: any[] = [];
+  if (s && ST.includes(s)) { args.push(s); where.push(`status=$${args.length}`); }
+  if (q) { args.push('%' + q.replace(/[%_\\]/g, m => '\\' + m) + '%'); where.push(`(name ilike $${args.length} or need ilike $${args.length} or details ilike $${args.length})`); }
+  const rows = await query(`select id,name,need,details,status,created_at from enquiries ${where.length ? 'where ' + where.join(' and ') : ''} order by created_at desc limit 500`, args);
   return json({ rows });
 });
 export const PATCH = admin(async (req) => {

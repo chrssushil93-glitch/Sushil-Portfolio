@@ -1,6 +1,8 @@
 import { TEMPLATE } from './template';
 import { query } from './db';
 import { getSettings, Settings } from './settings';
+
+const lines = (t: string) => String(t || '').split('\n').map(x => x.trim()).filter(Boolean);
 import { esc } from './util';
 
 export type Project = { id: number; slug: string; title: string; studio: string; description: string; tags: string[]; image_url: string; image_w: number; image_h: number; video_url: string | null; sort_order: number; visible: boolean };
@@ -23,11 +25,17 @@ export function renderPage(S: Settings, projects: Project[], origin: string): st
   const data = {
     projects: projects.map(p => ({ slug: p.slug, title: p.title, studio: p.studio, description: p.description, tags: p.tags || [], image_url: ext(p.image_url), image_w: p.image_w, image_h: p.image_h, video_url: p.video_url ? ext(p.video_url) : '' })),
     s: { ph: b64(S.phone), wa: b64(S.whatsapp), em: b64(S.email), dob: b64(S.dob) },
+    w: { msg: S.waTemplate, profile: S.waProfileMsg },
     p: { name: S.name, role: S.role, location: S.location, languages: S.languages, education: S.education, available: S.available, availableText: S.availableText, behance, portfolio, photo: ext(S.profilePhoto), showPhone: S.showPhone, showEmail: S.showEmail, showAge: S.showAge },
   };
   const dataJs = JSON.stringify(data).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
   const tok: Record<string, string> = {
-    title: esc(`${S.name} | ${S.role}`), metadesc: esc(S.heroLede), ogimg: esc(origin + (projects[0]?.image_url || S.profilePhoto)),
+    title: esc(S.seoTitle || `${S.name} | ${S.role}`), metadesc: esc(S.seoDescription || S.heroLede), ogimg: esc(/^https?:/.test(S.seoImage) ? S.seoImage : origin + (S.seoImage || projects[0]?.image_url || S.profilePhoto)),
+    makesTitle: esc(S.makesTitle), toolsTitle: esc(S.toolsTitle), alsoTitle: esc(S.alsoTitle), contactIntro: esc(S.contactIntro),
+    makes: lines(S.makes).map(x => `<li>${esc(x)}</li>`).join('\n            '),
+    tools: lines(S.toolsList).map(x => `<li>${esc(x)}</li>`).join('\n            '),
+    also: lines(S.also).map(x => { const [a, ...b] = x.split('|'); const n = b.join('|').trim(); return `<li>${esc(a.trim())}${n ? `<small>${esc(n)}</small>` : ''}</li>`; }).join('\n            '),
+    needs: (lines(S.needOptions).length ? lines(S.needOptions) : ['Something else']).map(x => `<option>${esc(x)}</option>`).join('\n              '),
     name: esc(S.name), eyebrow: esc(S.heroEyebrow), h1, lede: esc(S.heroLede), quote, contactHeading: esc(S.contactHeading), location: esc(S.location),
     avail: S.available ? `<span class="avail"><i></i>${esc(S.availableText)}</span>` : '',
     footAvail: S.available ? `<span>${esc(S.availableText)}</span>` : '',

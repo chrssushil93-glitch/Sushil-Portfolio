@@ -11,7 +11,20 @@ export const DEFAULTS = {
   showPhone: true, showEmail: true, showAge: true,
   languages: 'English, Hindi, Marathi', education: 'Bachelor of Mass Media, University of Mumbai', tools: '',
   behanceUrl: '', portfolioUrl: '', profilePhoto: '/work/me.jpg',
+  makesTitle: 'What I make',
+  makes: 'Poster design\nLogo design\nTitle, end credits and teaser animation\nCatalogue and cover design\nUniform concept decks\nIllustration and lettering\nStory building for short films',
+  toolsTitle: 'Tools',
+  toolsList: 'Adobe Photoshop\nAdobe Illustrator\nAdobe After Effects\nAdobe Premiere Pro\nBlender\nCorelDraw',
+  alsoTitle: 'Also in the portfolio',
+  also: 'Dreams Tea Aur Hum, Khwahishon Ka Scooter | Flock Entertainment series posters\nHumara Movies | One and Only, Dark Plants, Choice\nGold Di Chain, Khud Ka Pata | Poster, title and end credits animation\nBas Ab Bahut Ho Gaya | Short film, third place at the 2017 Population Foundation of India contest',
+  contactIntro: 'Tell me a little about it and send it straight to my WhatsApp. Your message is written for you, so you only tap send.',
+  needOptions: 'Poster design\nLogo design\nTitle or end credits animation\nCatalogue or cover design\nFull-time role\nSomething else',
+  waTemplate: 'Hi Sushil, I came across your portfolio. I am {name}.\n\nI would like to talk about: {need}.\n\n{details}\n\nWhen can we talk?',
+  waProfileMsg: 'Hi Sushil, I saw your profile on your portfolio and would like to connect.',
+  seoTitle: '', seoDescription: '', seoImage: '',
 };
+/** keys that hold several lines of text */
+export const LONG_KEYS = new Set(['makes', 'toolsList', 'also', 'needOptions', 'waTemplate']);
 export type Settings = typeof DEFAULTS;
 
 export async function getSettings(): Promise<Settings> {
@@ -24,7 +37,7 @@ export async function saveSettings(patch: Partial<Settings>): Promise<Settings> 
     if (!(k in patch)) continue;
     const d = DEFAULTS[k], v = (patch as any)[k];
     if (typeof d === 'boolean') next[k] = !!v;
-    else next[k] = String(v ?? '').slice(0, k === 'heroLede' || k === 'aboutQuote' ? 600 : 300).trim();
+    else next[k] = String(v ?? '').replace(/\r/g, '').slice(0, LONG_KEYS.has(k) ? 2500 : k === 'heroLede' || k === 'aboutQuote' || k === 'contactIntro' || k === 'seoDescription' ? 600 : 300).trim();
   }
   next.whatsapp = String(next.whatsapp).replace(/\D/g, '');
   await query("insert into settings(key,value) values('site',$1::jsonb) on conflict(key) do update set value=excluded.value", [JSON.stringify(next)]);
