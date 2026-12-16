@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import './admin.css';
 
-type Tab = 'overview' | 'enquiries' | 'projects' | 'analytics' | 'settings';
+type Tab = 'overview' | 'enquiries' | 'projects' | 'brands' | 'analytics' | 'settings';
 async function api(path: string, method = 'GET', body?: any, raw?: FormData) {
   const r = await fetch('/api/admin/' + path, { method, credentials: 'same-origin', headers: raw || body === undefined ? undefined : { 'content-type': 'application/json' }, body: raw || (body === undefined ? undefined : JSON.stringify(body)) });
   const j = await r.json().catch(() => ({}));
@@ -60,7 +60,7 @@ function Shell({ email, onOut }: { email: string; onOut: () => void }) {
   const [newCount, setNewCount] = useState(0);
   const refreshCount = useCallback(() => { api('stats?days=1').then(j => setNewCount(j.totals.newEnquiries)).catch((e) => { if (e.status === 401) onOut(); }); }, [onOut]);
   useEffect(() => { refreshCount(); }, [refreshCount, tab]);
-  const tabs: [Tab, string][] = [['overview', 'Overview'], ['enquiries', 'Enquiries'], ['projects', 'Work'], ['analytics', 'Analytics'], ['settings', 'Settings']];
+  const tabs: [Tab, string][] = [['overview', 'Overview'], ['enquiries', 'Enquiries'], ['projects', 'Work'], ['brands', 'Brands'], ['analytics', 'Analytics'], ['settings', 'Settings']];
   return (<>
     <div className="top"><div className="wrap">
       <span className="brand">Admin</span>
@@ -72,6 +72,7 @@ function Shell({ email, onOut }: { email: string; onOut: () => void }) {
       {tab === 'overview' && <Overview go={setTab} />}
       {tab === 'enquiries' && <Enquiries onChange={refreshCount} />}
       {tab === 'projects' && <Projects />}
+      {tab === 'brands' && <Brands />}
       {tab === 'analytics' && <Analytics />}
       {tab === 'settings' && <Settings email={email} />}
     </main>
@@ -115,7 +116,9 @@ function Rank({ rows, label }: { rows: { k: string; c: number }[]; label?: (k: s
 function Analytics() {
   const [days, setDays] = useState(30), [st, setSt] = useState<any>(null), [titles, setTitles] = useState<Record<string, string>>({}), [err, setErr] = useState('');
   useEffect(() => { setSt(null); api('stats?days=' + days).then(setSt).catch(e => setErr(e.message)); }, [days]);
-  useEffect(() => { api('projects').then(j => setTitles(Object.fromEntries(j.rows.map((p: any) => [p.slug, p.title])))).catch(() => {}); }, []);
+  useEffect(() => {
+    Promise.all([api('projects'), api('brands')]).then(([a, b]) => setTitles({ ...Object.fromEntries(a.rows.map((p: any) => [p.slug, p.title])), ...Object.fromEntries(b.campaigns.map((c: any) => ['c/' + c.slug, c.title + ' (campaign)'])) })).catch(() => {});
+  }, []);
   const cc = (c: string) => { try { return c === '??' ? 'Unknown' : new Intl.DisplayNames(['en'], { type: 'region' }).of(c) || c; } catch { return c; } };
   return (<>
     <div className="row"><h1 className="sp">Analytics</h1>
@@ -241,6 +244,131 @@ function ProjectForm({ p, onClose, onSaved }: { p: P; onClose: () => void; onSav
   );
 }
 
+type Brand = { id?: number; name: string; tagline: string; blurb: string; accent: string; bg: string; glow: string; visible: boolean };
+type Camp = { id?: number; brand_id: number | null; title: string; kicker: string; blurb: string; visible: boolean };
+type Cr = { id?: number; campaign_id: number; title: string; format: string; caption: string; image_url: string; image_w: number; image_h: number; video_url: string; visible: boolean };
+const FORMATS = ['Story 9:16', 'Feed 4:5', 'Feed 1:1', 'Portrait 3:4', 'Banner 16:9', 'Video', 'Character sheet', 'Face reference', 'Menu', 'Print', 'Concept deck'];
+
+function Brands() {
+  const [tree, setTree] = useState<{ brands: any[]; campaigns: any[] } | null>(null), [err, setErr] = useState('');
+  const [sel, setSel] = useState<number | 'none' | null>(null), [open, setOpen] = useState<number | null>(null);
+  const [eb, setEb] = useState<Brand | null>(null), [ec, setEc] = useState<Camp | null>(null), [ecr, setEcr] = useState<Cr | null>(null);
+  const load = useCallback(() => api('brands').then(j => { setTree(j); setSel(s => s ?? (j.brands[0]?.id ?? 'none')); }).catch(e => setErr(e.message)), []);
+  useEffect(() => { load(); }, [load]);
+  const run = async (f: () => Promise<any>) => { setErr(''); try { await f(); await load(); } catch (e: any) { setErr(e.message); } };
+  if (!tree) return err ? <div className="msg err">{err}</div> : <p className="mute">Loading…</p>;
+  const brands = tree.brands, noBrand = tree.campaigns.filter(c => !brands.some(b => b.id === c.brand_id));
+  const brand = brands.find(b => b.id === sel);
+  const camps = tree.campaigns.filter(c => (sel === 'none' ? !brands.some(b => b.id === c.brand_id) : c.brand_id === sel));
+  const campOpen = tree.campaigns.find(c => c.id === open);
+  async function moveBrand(i: number, d: number) { const a = [...brands], j = i + d; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; await run(() => api('brands/reorder', 'POST', { ids: a.map(r => r.id) })); }
+  async function moveCamp(i: number, d: number) { const a = [...camps], j = i + d; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; const rest = tree!.campaigns.filter(c => !a.some(x => x.id === c.id)); await run(() => api('campaigns/reorder', 'POST', { ids: [...a, ...rest].map(r => r.id) })); }
+  async function moveCr(i: number, d: number) { const a = [...campOpen.creatives], j = i + d; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; await run(() => api('creatives/reorder', 'POST', { ids: a.map((r: any) => r.id) })); }
+  const crBlank = (cid: number): Cr => ({ campaign_id: cid, title: '', format: '', caption: '', image_url: '', image_w: 1000, image_h: 1000, video_url: '', visible: true });
+  return (<>
+    <div className="row"><h1 className="sp">Brands and campaigns</h1><button className="btn" onClick={() => setEb({ name: '', tagline: '', blurb: '', accent: '#d9b45a', bg: '#06231a', glow: '#2f8f5b', visible: true })}>Add a brand</button></div>
+    <p className="mute small">A brand has its own colours and look on the site. Each brand holds campaigns, and each campaign holds the creatives (posters, banners, films, menus). Changes show within about 30 seconds.</p>
+    {err && <div className="msg err" role="alert">{err}</div>}
+    <div className="row" role="tablist" aria-label="Brands" style={{ margin: '.6rem 0 1rem' }}>
+      {brands.map(b => <button key={b.id} className={'btn sm ' + (sel === b.id ? '' : 'ghost')} onClick={() => { setSel(b.id); setOpen(null); }}><i className="dot" style={{ background: b.accent }} />{b.name}{!b.visible ? ' (hidden)' : ''}</button>)}
+      {noBrand.length > 0 && <button className={'btn sm ' + (sel === 'none' ? '' : 'ghost')} onClick={() => { setSel('none'); setOpen(null); }}>No brand ({noBrand.length})</button>}
+    </div>
+    {brand && <div className="card" style={{ borderColor: brand.accent }}>
+      <div className="row"><div className="swatch" style={{ background: brand.bg, color: brand.accent }}>Aa</div><div className="sp"><b>{brand.name}</b><div className="mute small">{brand.tagline || 'No tagline'}</div></div>
+        <button className="btn ghost sm" aria-label="Move brand earlier" disabled={brands[0].id === brand.id} onClick={() => moveBrand(brands.findIndex(b => b.id === brand.id), -1)}>↑</button>
+        <button className="btn ghost sm" aria-label="Move brand later" disabled={brands[brands.length - 1].id === brand.id} onClick={() => moveBrand(brands.findIndex(b => b.id === brand.id), 1)}>↓</button>
+        <button className="btn ghost sm" onClick={() => run(() => api('brands/' + brand.id, 'PATCH', { ...brand, visible: !brand.visible }))}>{brand.visible ? 'Hide' : 'Show'}</button>
+        <button className="btn ghost sm" onClick={() => setEb({ ...brand })}>Edit brand</button>
+        <button className="btn danger sm" onClick={() => { if (confirm(`Delete the brand "${brand.name}"? Its campaigns are kept and move to "No brand".`)) { setSel(null); run(() => api('brands/' + brand.id, 'DELETE')); } }}>Delete</button></div>
+    </div>}
+    <div className="row" style={{ marginTop: '1.2rem' }}><h2 className="sp" style={{ margin: 0 }}>Campaigns</h2><button className="btn sm" onClick={() => setEc({ brand_id: typeof sel === 'number' ? sel : null, title: '', kicker: '', blurb: '', visible: true })}>Add a campaign</button></div>
+    <div className="card" style={{ marginTop: '.6rem' }}>
+      {camps.length === 0 && <p className="mute">No campaigns here yet.</p>}
+      {camps.map((c, i) => <div key={c.id} className={'item ' + (c.visible ? '' : 'hid')}>
+        {c.creatives[0] ? <img className="thumb" src={c.creatives[0].thumb_url || c.creatives[0].image_url} alt="" /> : <div className="thumb" />}
+        <div style={{ minWidth: 0 }}><b>{c.title}</b>{!c.visible && <span className="pill" style={{ marginLeft: '.5rem' }}>hidden</span>}<div className="mute small">{c.kicker}{c.kicker ? ' · ' : ''}{c.creatives.length} creative{c.creatives.length === 1 ? '' : 's'}</div></div>
+        <div className="row acts">
+          <button className="btn sm" onClick={() => setOpen(open === c.id ? null : c.id)}>{open === c.id ? 'Close' : 'Creatives'}</button>
+          <button className="btn ghost sm" aria-label={`Move ${c.title} up`} disabled={i === 0} onClick={() => moveCamp(i, -1)}>↑</button>
+          <button className="btn ghost sm" aria-label={`Move ${c.title} down`} disabled={i === camps.length - 1} onClick={() => moveCamp(i, 1)}>↓</button>
+          <button className="btn ghost sm" onClick={() => run(() => api('campaigns/' + c.id, 'PATCH', { ...c, visible: !c.visible }))}>{c.visible ? 'Hide' : 'Show'}</button>
+          <button className="btn ghost sm" onClick={() => setEc({ ...c })}>Edit</button>
+          <button className="btn danger sm" onClick={() => { if (confirm(`Delete "${c.title}" and all ${c.creatives.length} creatives in it? This cannot be undone.`)) { if (open === c.id) setOpen(null); run(() => api('campaigns/' + c.id, 'DELETE')); } }}>Delete</button>
+        </div></div>)}
+    </div>
+    {campOpen && <div className="card" style={{ marginTop: '1.2rem' }}>
+      <div className="row"><h2 className="sp" style={{ margin: 0 }}>{campOpen.title}: creatives</h2><button className="btn sm" onClick={() => setEcr(crBlank(campOpen.id))}>Add a creative</button></div>
+      {campOpen.creatives.length === 0 && <p className="mute">Nothing here yet.</p>}
+      {campOpen.creatives.map((r: any, i: number) => <div key={r.id} className={'item ' + (r.visible ? '' : 'hid')}>
+        <img className="thumb" src={r.thumb_url || r.image_url} alt="" />
+        <div style={{ minWidth: 0 }}><b>{r.title}</b>{!r.visible && <span className="pill" style={{ marginLeft: '.5rem' }}>hidden</span>}<div className="mute small">{r.format}{r.video_url ? ' · video' : ''}</div></div>
+        <div className="row acts">
+          <button className="btn ghost sm" aria-label={`Move ${r.title} up`} disabled={i === 0} onClick={() => moveCr(i, -1)}>↑</button>
+          <button className="btn ghost sm" aria-label={`Move ${r.title} down`} disabled={i === campOpen.creatives.length - 1} onClick={() => moveCr(i, 1)}>↓</button>
+          <button className="btn ghost sm" onClick={() => run(() => api('creatives/' + r.id, 'PATCH', { ...r, video_url: r.video_url || '', visible: !r.visible }))}>{r.visible ? 'Hide' : 'Show'}</button>
+          <button className="btn ghost sm" onClick={() => setEcr({ ...r, video_url: r.video_url || '', caption: r.caption || '' })}>Edit</button>
+          <button className="btn danger sm" onClick={() => { if (confirm(`Delete "${r.title}"?`)) run(() => api('creatives/' + r.id, 'DELETE')); }}>Delete</button>
+        </div></div>)}
+    </div>}
+    {eb && <BrandForm v={eb} onClose={() => setEb(null)} onSaved={(id) => { setEb(null); if (id) setSel(id); load(); }} />}
+    {ec && <CampForm v={ec} brands={brands} onClose={() => setEc(null)} onSaved={() => { setEc(null); load(); }} />}
+    {ecr && <CrForm v={ecr} camps={tree.campaigns} onClose={() => setEcr(null)} onSaved={() => { setEcr(null); load(); }} />}
+  </>);
+}
+
+function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+  return <div className="modal" role="dialog" aria-modal="true" aria-label={title} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>{children}</div>;
+}
+function BrandForm({ v: init, onClose, onSaved }: { v: Brand; onClose: () => void; onSaved: (id?: number) => void }) {
+  const [v, setV] = useState(init), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  const set = (k: keyof Brand, x: any) => setV(s => ({ ...s, [k]: x }));
+  async function save(e: React.FormEvent) { e.preventDefault(); setBusy(true); setErr(''); try { const j = await api(v.id ? 'brands/' + v.id : 'brands', v.id ? 'PATCH' : 'POST', v); onSaved(j.row.id); } catch (x: any) { setErr(x.message); } setBusy(false); }
+  const col = (k: 'accent' | 'bg' | 'glow', l: string) => <label className="f">{l}<span className="row"><input type="color" style={{ width: '3.2rem', padding: 2 }} value={v[k]} onChange={e => set(k, e.target.value)} /><input value={v[k]} maxLength={7} onChange={e => set(k, e.target.value)} /></span></label>;
+  return <Modal title="Brand" onClose={onClose}><form className="card form" onSubmit={save}>
+    <div className="row"><h2 className="sp" style={{ margin: 0 }}>{v.id ? 'Edit brand' : 'Add a brand'}</h2><button type="button" className="btn ghost sm" onClick={onClose}>Close</button></div>
+    <label className="f">Brand name<input required maxLength={80} value={v.name} onChange={e => set('name', e.target.value)} /></label>
+    <label className="f">Tagline<input maxLength={160} value={v.tagline} onChange={e => set('tagline', e.target.value)} /></label>
+    <label className="f">About this brand<textarea maxLength={600} value={v.blurb} onChange={e => set('blurb', e.target.value)} /></label>
+    <fieldset className="grp"><legend>Brand look</legend>{col('accent', 'Accent (headings, lines, buttons)')}{col('bg', 'Background tint')}{col('glow', 'Glow (soft light behind the section)')}
+      <div className="preview" style={{ background: v.bg, borderColor: v.accent }}><b style={{ color: v.accent }}>{v.name || 'Brand'}</b><span style={{ background: `radial-gradient(circle,${v.glow},transparent 70%)` }} /></div></fieldset>
+    <label className="chk"><input type="checkbox" checked={v.visible} onChange={e => set('visible', e.target.checked)} />Show on the site</label>
+    {err && <div className="msg err" role="alert">{err}</div>}<button className="btn" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
+  </form></Modal>;
+}
+function CampForm({ v: init, brands, onClose, onSaved }: { v: Camp; brands: any[]; onClose: () => void; onSaved: () => void }) {
+  const [v, setV] = useState(init), [err, setErr] = useState(''), [busy, setBusy] = useState(false);
+  const set = (k: keyof Camp, x: any) => setV(s => ({ ...s, [k]: x }));
+  async function save(e: React.FormEvent) { e.preventDefault(); setBusy(true); setErr(''); try { await api(v.id ? 'campaigns/' + v.id : 'campaigns', v.id ? 'PATCH' : 'POST', v); onSaved(); } catch (x: any) { setErr(x.message); } setBusy(false); }
+  return <Modal title="Campaign" onClose={onClose}><form className="card form" onSubmit={save}>
+    <div className="row"><h2 className="sp" style={{ margin: 0 }}>{v.id ? 'Edit campaign' : 'Add a campaign'}</h2><button type="button" className="btn ghost sm" onClick={onClose}>Close</button></div>
+    <label className="f">Campaign name<input required maxLength={120} value={v.title} onChange={e => set('title', e.target.value)} /></label>
+    <label className="f">Brand<select value={v.brand_id ?? ''} onChange={e => set('brand_id', e.target.value ? +e.target.value : null)}><option value="">No brand</option>{brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
+    <label className="f">Line under the name (dates, place, kind of work)<input maxLength={160} value={v.kicker} onChange={e => set('kicker', e.target.value)} /></label>
+    <label className="f">Description<textarea maxLength={600} value={v.blurb} onChange={e => set('blurb', e.target.value)} /></label>
+    <label className="chk"><input type="checkbox" checked={v.visible} onChange={e => set('visible', e.target.checked)} />Show on the site</label>
+    {err && <div className="msg err" role="alert">{err}</div>}<button className="btn" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
+  </form></Modal>;
+}
+function CrForm({ v: init, camps, onClose, onSaved }: { v: Cr; camps: any[]; onClose: () => void; onSaved: () => void }) {
+  const [v, setV] = useState(init), [err, setErr] = useState(''), [busy, setBusy] = useState(false), [up, setUp] = useState(false);
+  const set = (k: keyof Cr, x: any) => setV(s => ({ ...s, [k]: x }));
+  async function pick(f?: File) { if (!f) return; setUp(true); setErr(''); try { const r = await uploadImage(f); setV(s => ({ ...s, image_url: r.url, image_w: r.w, image_h: r.h })); } catch (e: any) { setErr(e.message || 'Upload failed'); } setUp(false); }
+  async function save(e: React.FormEvent) { e.preventDefault(); setBusy(true); setErr(''); try { await api(v.id ? 'creatives/' + v.id : 'creatives', v.id ? 'PATCH' : 'POST', v); onSaved(); } catch (x: any) { setErr(x.message); } setBusy(false); }
+  return <Modal title="Creative" onClose={onClose}><form className="card form" onSubmit={save}>
+    <div className="row"><h2 className="sp" style={{ margin: 0 }}>{v.id ? 'Edit creative' : 'Add a creative'}</h2><button type="button" className="btn ghost sm" onClick={onClose}>Close</button></div>
+    <div>{v.image_url ? <img className="prev" src={v.image_url} alt="" /> : <p className="mute small">No image yet.</p>}
+      <label className="f" style={{ marginTop: '.6rem' }}>Image (JPG, PNG, WebP). For a film, this is its cover image.<input type="file" accept="image/*" onChange={e => pick(e.target.files?.[0])} /></label>{up && <p className="mute small">Uploading…</p>}</div>
+    <label className="f">Title<input required maxLength={140} value={v.title} onChange={e => set('title', e.target.value)} /></label>
+    <label className="f">Format<input list="formats" maxLength={40} value={v.format} onChange={e => set('format', e.target.value)} placeholder="Story 9:16" /></label>
+    <datalist id="formats">{FORMATS.map(f => <option key={f} value={f} />)}</datalist>
+    <label className="f">Small caption (optional)<input maxLength={200} value={v.caption} onChange={e => set('caption', e.target.value)} /></label>
+    <label className="f">Video link (optional, an https:// link to an .mp4 under 100 MB works best)<input value={v.video_url} onChange={e => set('video_url', e.target.value)} placeholder="https://…" /></label>
+    <label className="f">Campaign<select value={v.campaign_id} onChange={e => set('campaign_id', +e.target.value)}>{camps.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}</select></label>
+    <label className="chk"><input type="checkbox" checked={v.visible} onChange={e => set('visible', e.target.checked)} />Show on the site</label>
+    {err && <div className="msg err" role="alert">{err}</div>}<button className="btn" disabled={busy || up || !v.image_url}>{busy ? 'Saving…' : 'Save'}</button>
+  </form></Modal>;
+}
+
 type F = [string, string, 'text' | 'area' | 'date' | 'tall'];
 const GROUPS: [string, F[]][] = [
   ['Hero and profile', [
@@ -259,6 +387,8 @@ const GROUPS: [string, F[]][] = [
     ['needOptions', 'Choices in "What do you need?" (one per line)', 'tall'],
     ['waTemplate', 'Message sent to you. Use {name}, {need} and {details} where they should go', 'tall'],
     ['waProfileMsg', 'Message from the profile card WhatsApp button', 'area']]],
+  ['Campaigns section', [
+    ['campaignsEyebrow', 'Small line above the heading', 'text'], ['campaignsTitle', 'Heading', 'text'], ['campaignsIntro', 'Intro text', 'area']]],
   ['Search and sharing', [
     ['seoTitle', 'Page title (blank = name and role)', 'text'], ['seoDescription', 'Description for Google and link previews (blank = intro)', 'area'],
     ['seoImage', 'Link preview image (blank = first piece). Use a /work/... path or https link', 'text']]],
@@ -286,7 +416,7 @@ function Settings({ email }: { email: string }) {
         {fields.map(([k, l, t]) => <label className="f" key={k}>{l}{t === 'area' || t === 'tall' ? <textarea style={t === 'tall' ? { minHeight: '9rem' } : undefined} value={s[k] || ''} onChange={e => set(k, e.target.value)} /> : <input type={t === 'date' ? 'date' : 'text'} value={s[k] || ''} onChange={e => set(k, e.target.value)} />}</label>)}
       </fieldset>)}
       <div className="form" style={{ gap: '.5rem' }}>
-        {([['available', 'Show "available" badge'], ['showPhone', 'Show mobile number in profile card (hidden until tapped)'], ['showEmail', 'Show email in profile card (hidden until tapped)'], ['showAge', 'Show age in profile card']] as [string, string][]).map(([k, l]) =>
+        {([['available', 'Show "available" badge'], ['showPhone', 'Show mobile number in profile card (hidden until tapped)'], ['showEmail', 'Show email in profile card (hidden until tapped)'], ['showAge', 'Show age in profile card'], ['campaignsOn', 'Show the Campaigns section on the site'], ['brandThemes', 'Give each brand its own colours and look in the Campaigns section']] as [string, string][]).map(([k, l]) =>
           <label className="chk" key={k}><input type="checkbox" checked={!!s[k]} onChange={e => set(k, e.target.checked)} />{l}</label>)}
       </div>
       {msg && <div className="msg ok" role="status">{msg}</div>}{err && <div className="msg err" role="alert">{err}</div>}

@@ -22,6 +22,10 @@ export const DEFAULTS = {
   waTemplate: 'Hi Sushil, I came across your portfolio. I am {name}.\n\nI would like to talk about: {need}.\n\n{details}\n\nWhen can we talk?',
   waProfileMsg: 'Hi Sushil, I saw your profile on your portfolio and would like to connect.',
   seoTitle: '', seoDescription: '', seoImage: '',
+  campaignsOn: true, brandThemes: true,
+  campaignsEyebrow: 'Campaigns',
+  campaignsTitle: 'Brand by brand, campaign by campaign',
+  campaignsIntro: 'Every creative, grouped by brand and campaign. Tap any piece to open it.',
 };
 /** keys that hold several lines of text */
 export const LONG_KEYS = new Set(['makes', 'toolsList', 'also', 'needOptions', 'waTemplate']);
@@ -37,7 +41,7 @@ export async function saveSettings(patch: Partial<Settings>): Promise<Settings> 
     if (!(k in patch)) continue;
     const d = DEFAULTS[k], v = (patch as any)[k];
     if (typeof d === 'boolean') next[k] = !!v;
-    else next[k] = String(v ?? '').replace(/\r/g, '').slice(0, LONG_KEYS.has(k) ? 2500 : k === 'heroLede' || k === 'aboutQuote' || k === 'contactIntro' || k === 'seoDescription' ? 600 : 300).trim();
+    else next[k] = String(v ?? '').replace(/\r/g, '').slice(0, LONG_KEYS.has(k) ? 2500 : k === 'heroLede' || k === 'aboutQuote' || k === 'contactIntro' || k === 'seoDescription' || k === 'campaignsIntro' ? 600 : 300).trim();
   }
   next.whatsapp = String(next.whatsapp).replace(/\D/g, '');
   await query("insert into settings(key,value) values('site',$1::jsonb) on conflict(key) do update set value=excluded.value", [JSON.stringify(next)]);

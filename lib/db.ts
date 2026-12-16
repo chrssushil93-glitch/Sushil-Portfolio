@@ -1,8 +1,10 @@
 import { neon } from '@neondatabase/serverless';
+import { ensureCampaigns } from './campaign-schema';
 
 type Q = (text: string, params?: any[]) => Promise<any[]>;
 let q: Q | null = null;
 let init: Promise<Q> | null = null;
+let ready: Promise<void> | null = null;
 
 async function make(): Promise<Q> {
   if (process.env.USE_PGLITE) {
@@ -28,5 +30,9 @@ export async function query(text: string, params: any[] = []): Promise<any[]> {
     init = init || make();
     q = await init;
   }
-  return q(text, params);
+  // campaign tables are created (and filled once) the first time the database is used
+  const run = q;
+  ready = ready || ensureCampaigns(run).catch(e => { ready = null; console.error('campaign setup failed', e); });
+  await ready;
+  return run(text, params);
 }
