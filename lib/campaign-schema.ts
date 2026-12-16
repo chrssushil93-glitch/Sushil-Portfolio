@@ -18,10 +18,14 @@ const CAMPAIGNS: Seed[] = [
   { slug: 'shelter', title: 'Amazonia: The Shelter', kicker: 'Forest nights · Godrej BKC', blurb: 'The Shelter identity and its artist nights: the opening artwork, Aditya Prabhu on drum circle, Rohan Mistry on handpan with Juan Sàenz on flute, and a solo flute evening.' },
   { slug: 'raag', title: 'Rainforest Raag & Rasa', kicker: '26 September to 2 October', blurb: 'A week of flavours, rhythms and traditions. One composite poster that puts Indian landmarks, musicians and rainforest wildlife in the same frame.' },
   { slug: 'nights', title: 'Party nights', kicker: 'Amazonia BKC', blurb: 'Poster and motion work for club nights: Project (Freshers Edition), Roller Coaster of Love with its teaser, and No More Rules in feed and story sizes.' },
+  { slug: 'jungle', title: 'The Jungle Story', kicker: 'Dynameets · 3 October', blurb: 'An invitation into the extraordinary: a Dynameets night mentored by Meet Bros, with Pashah, Mehul on guitar and Young Wei, hosted by Vazeil Trivedi and Dimple Bhatia. Poster and teaser film.' },
+  { slug: 'greenroom', title: 'The Green Room', kicker: 'Jungle Edition · 26 September', blurb: 'A jungle edition of The Green Room with music by Kartik and Raju. A leopard on ancient stone gates in feed and story sizes, plus the dated golden-mask story.' },
+  { slug: 'earcandy', title: 'Ear Candy', kicker: 'ft. Hemaiko, Think Twice, Stellr · 24 October', blurb: 'A bubblegum-pink night in the rainforest, with a headphone-wearing frog and dripping mushrooms. Portrait and banner artwork, plus the teaser film.' },
+  { slug: 'bloodact', title: 'Back for Blood', kicker: 'Aerial act · 29 October', blurb: 'An immersive seated aerial act: a figure caught in glowing webs beneath a giant tarantula and a wicker giraffe. Portrait and banner artwork, plus the teaser film.' },
   { slug: 'seasonal', title: 'Festive and seasonal', kicker: 'Republic Day · Valentine\'s · Women\'s Day', blurb: 'Tiranga in the Tropics (24 to 26 January), I See You for Valentine\'s Day, and the Women\'s Day poster.' },
   { slug: 'skycity', title: 'Level 4, The Rooftop', kicker: 'Sky City Mall · Now open', blurb: 'The rooftop launch at Sky City Mall: a giant green python coiled around the building, and The Wild Has Arrived, with a lion, a macaw and flamingos walking the dining room. Feed and banner sizes.' },
-  { slug: 'print', title: 'Menus and brand print', kicker: 'Print', blurb: 'Printed pieces for the restaurant: the 12 x 12 in handkerchief, the butter paper pattern, and the Summer, Tropical Leaf and Alice in Winter-Land menus.' },
-  { slug: 'uniforms', title: 'Uniform design', kicker: 'Concept decks', blurb: 'Uniform concepts for the service, bar, desk and housekeeping teams.' },
+  { slug: 'print', title: 'Menus and brand print', kicker: 'Print', blurb: 'Printed pieces for the restaurant: the 12 x 12 in handkerchief, the butter paper pattern, and the Summer, Tropical Leaf and Alice in Winter-Land menus, and the guest feedback card.' },
+  { slug: 'uniforms', title: 'Uniform design', kicker: 'Concept decks', blurb: 'Amazonia 2.0 uniforms, with a jungle animal for every role, the full collection and a logo placement guide, plus earlier concepts for the service, bar, desk and housekeeping teams.' },
 ];
 
 // [campaign, file (without .jpg), title, format override or '', w, h, tw, th]
@@ -56,6 +60,14 @@ const IMGS: Img[] = [
   ['nights', 'project-freshers', 'Project, Freshers Edition, 22 August', ''],
   ['nights', 'norules-story', 'No More Rules, 14 March', ''],
   ['nights', 'norules-feed', 'No More Rules, 14 March', ''],
+  ['jungle', 'jungle-story', 'The Jungle Story, Dynameets, 3 October', ''],
+  ['greenroom', 'green-room-feed', 'The Green Room, Jungle Edition', ''],
+  ['greenroom', 'green-room-story', 'The Green Room, Jungle Edition', ''],
+  ['greenroom', 'green-room-dated', 'The Green Room, 26 September', ''],
+  ['earcandy', 'earcandy-portrait', 'Ear Candy, 24 October', ''],
+  ['earcandy', 'earcandy-banner', 'Ear Candy, 24 October', ''],
+  ['bloodact', 'bfb-portrait', 'Back for Blood, 29 October', ''],
+  ['bloodact', 'bfb-banner', 'Back for Blood, 29 October', ''],
   ['seasonal', 'tiranga', 'Tiranga in the Tropics, 26 January', ''],
   ['seasonal', 'i-see-you', 'I See You, 14 February', ''],
   ['skycity', 'the-wild', 'The Wild Has Arrived, Level 4 The Rooftop', ''],
@@ -67,6 +79,9 @@ const VIDEOS: [string, string, string, string][] = [
   ['alice', 'alice-winter', 'Alice in Winter-Land, teaser film', 'Portrait film, 17 seconds'],
   ['canopy', 'canopy', 'The Rainforest Canopy, film', 'Portrait film, 30 seconds'],
   ['nights', 'roller-coaster', 'Roller Coaster of Love, teaser', 'Portrait teaser, 14 seconds'],
+  ['jungle', 'jungle-story', 'The Jungle Story, teaser film', 'Portrait film, 15 seconds'],
+  ['earcandy', 'ear-candy', 'Ear Candy, teaser film', 'Portrait film, 10 seconds'],
+  ['bloodact', 'back-for-blood', 'Back for Blood, teaser film', 'Portrait film, 10 seconds'],
 ];
 const PRINTS: [string, string, string, string, string][] = [
   // campaign, file, title, format, ratio hint "w:h"
@@ -74,9 +89,11 @@ const PRINTS: [string, string, string, string, string][] = [
   ['print', 'butter-paper-1', 'Butter paper pattern', 'Print', '3:2'],
   ['print', 'summer-menu-1', 'Summer Menu, page 1', 'Menu', '1:1'],
   ['print', 'summer-menu-2', 'Summer Menu, cocktails', 'Menu', '1:1'],
+  ['print', 'feedback-card-1', 'Guest feedback card', 'Print', '1:2'],
   ['print', 'tropical-menu-1', 'Tropical Leaf Menu', 'Menu', '5:7'],
   ...[1, 2, 3, 4, 5, 6, 7, 8].map((n): [string, string, string, string, string] => ['print', `alice-menu-${n}`, ['Alice menu, cover', 'Alice menu, appetizers', 'Alice menu, main course', 'Alice menu, desserts', 'Alice menu, cocktails', 'Alice menu, mocktails', 'Alice menu, closing page', 'Alice menu, back'][n - 1], 'Menu', '2:3']),
 ];
+const NEWUNI: [string, string, string, string, string][] = [1, 2, 3, 4].map(n => ['uniforms', `uniforms-new-${n}`, ['Amazonia 2.0 uniforms, animal roles', 'Amazonia 2.0 uniform collection', 'Amazonia 2.0 role illustrations', 'Amazonia 2.0 logo placement guide'][n - 1], 'Concept deck', '16:9']);
 const REUSE: [string, string, string, string][] = [
   // campaign, projects.slug, title, format
   ['seasonal', 'amz_women', 'Women\'s Day, 8 March', ''],
@@ -113,7 +130,7 @@ export async function ensureCampaigns(q: Q): Promise<void> {
     const rows: Row[] = [];
     for (const [c, f, title, cap] of VIDEOS) rows.push({ c, title, fmt: 'Video', kind: 'video', img: `${A}v/${f}.jpg`, thumb: null, w: 720, h: 1280, video: `${A}v/${f}.mp4`, cap });
     for (const [c, f, title, fmt] of IMGS) { const d = dims[`${A}${f}.jpg`] || [1000, 1000]; rows.push({ c, title, fmt: fmt || formatOf(d[0], d[1]), kind: 'image', img: `${A}${f}.jpg`, thumb: `${A}t/${f}.jpg`, w: d[0], h: d[1], video: null, cap: '' }); }
-    for (const [c, f, title, fmt, ratio] of PRINTS) { const d = dims[`${A}p/${f}.jpg`] || guess(ratio); rows.push({ c, title, fmt, kind: 'image', img: `${A}p/${f}.jpg`, thumb: null, w: d[0], h: d[1], video: null, cap: '' }); }
+    for (const [c, f, title, fmt, ratio] of [...NEWUNI, ...PRINTS]) { const d = dims[`${A}p/${f}.jpg`] || guess(ratio); rows.push({ c, title, fmt, kind: 'image', img: `${A}p/${f}.jpg`, thumb: null, w: d[0], h: d[1], video: null, cap: '' }); }
     for (const [c, slug, title, fmt] of REUSE) {
       const p = (await q('select image_url,image_w,image_h from projects where slug=$1', [slug]))[0];
       if (p) rows.push({ c, title, fmt: fmt || formatOf(p.image_w, p.image_h), kind: 'image', img: p.image_url, thumb: null, w: p.image_w, h: p.image_h, video: null, cap: '' });

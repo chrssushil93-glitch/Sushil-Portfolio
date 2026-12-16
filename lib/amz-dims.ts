@@ -32,6 +32,14 @@ export const AMZ_DIMS: Record<string, [number, number]> = {
   900,
   1600
  ],
+ "/amz/bfb-banner.jpg": [
+  1600,
+  900
+ ],
+ "/amz/bfb-portrait.jpg": [
+  900,
+  1200
+ ],
  "/amz/canopy-banner.jpg": [
   1600,
   900
@@ -56,6 +64,26 @@ export const AMZ_DIMS: Record<string, [number, number]> = {
   900,
   1600
  ],
+ "/amz/earcandy-banner.jpg": [
+  1600,
+  900
+ ],
+ "/amz/earcandy-portrait.jpg": [
+  900,
+  1200
+ ],
+ "/amz/green-room-dated.jpg": [
+  900,
+  1600
+ ],
+ "/amz/green-room-feed.jpg": [
+  1080,
+  1350
+ ],
+ "/amz/green-room-story.jpg": [
+  900,
+  1600
+ ],
  "/amz/hatter-face.jpg": [
   1600,
   893
@@ -71,6 +99,10 @@ export const AMZ_DIMS: Record<string, [number, number]> = {
  "/amz/juan-flute.jpg": [
   900,
   1600
+ ],
+ "/amz/jungle-story.jpg": [
+  1080,
+  1350
  ],
  "/amz/norules-feed.jpg": [
   1080,
@@ -116,6 +148,10 @@ export const AMZ_DIMS: Record<string, [number, number]> = {
   1980,
   1320
  ],
+ "/amz/p/feedback-card-1.jpg": [
+  800,
+  1600
+ ],
  "/amz/p/handkerchief-1.jpg": [
   1320,
   1320
@@ -131,6 +167,22 @@ export const AMZ_DIMS: Record<string, [number, number]> = {
  "/amz/p/tropical-menu-1.jpg": [
   1075,
   1521
+ ],
+ "/amz/p/uniforms-new-1.jpg": [
+  1600,
+  900
+ ],
+ "/amz/p/uniforms-new-2.jpg": [
+  1600,
+  2406
+ ],
+ "/amz/p/uniforms-new-3.jpg": [
+  1600,
+  900
+ ],
+ "/amz/p/uniforms-new-4.jpg": [
+  1600,
+  900
  ],
  "/amz/project-freshers.jpg": [
   900,
@@ -176,138 +228,6 @@ export const AMZ_DIMS: Record<string, [number, number]> = {
   1080,
   1350
  ],
- "/amz/t/aditya-banner.jpg": [
-  720,
-  405
- ],
- "/amz/t/aditya-portrait.jpg": [
-  720,
-  960
- ],
- "/amz/t/aditya-story.jpg": [
-  720,
-  1280
- ],
- "/amz/t/alice-banner.jpg": [
-  720,
-  405
- ],
- "/amz/t/alice-face.jpg": [
-  720,
-  402
- ],
- "/amz/t/alice-portrait.jpg": [
-  720,
-  960
- ],
- "/amz/t/alice-sheet.jpg": [
-  720,
-  405
- ],
- "/amz/t/alice-story.jpg": [
-  720,
-  1280
- ],
- "/amz/t/canopy-banner.jpg": [
-  720,
-  405
- ],
- "/amz/t/canopy-clean.jpg": [
-  720,
-  960
- ],
- "/amz/t/canopy-dated.jpg": [
-  720,
-  960
- ],
- "/amz/t/chief-banner.jpg": [
-  720,
-  405
- ],
- "/amz/t/chief-dated.jpg": [
-  720,
-  965
- ],
- "/amz/t/chief-story.jpg": [
-  720,
-  1280
- ],
- "/amz/t/hatter-face.jpg": [
-  720,
-  402
- ],
- "/amz/t/hatter-sheet.jpg": [
-  720,
-  405
- ],
- "/amz/t/i-see-you.jpg": [
-  720,
-  1280
- ],
- "/amz/t/juan-flute.jpg": [
-  720,
-  1280
- ],
- "/amz/t/norules-feed.jpg": [
-  720,
-  720
- ],
- "/amz/t/norules-story.jpg": [
-  720,
-  1280
- ],
- "/amz/t/project-freshers.jpg": [
-  720,
-  1280
- ],
- "/amz/t/raag-story.jpg": [
-  720,
-  1280
- ],
- "/amz/t/rabbit-face.jpg": [
-  720,
-  964
- ],
- "/amz/t/rabbit-sheet.jpg": [
-  720,
-  405
- ],
- "/amz/t/rohan-juan-banner.jpg": [
-  720,
-  405
- ],
- "/amz/t/rohan-juan-dated.jpg": [
-  720,
-  960
- ],
- "/amz/t/rohan-juan-portrait.jpg": [
-  720,
-  960
- ],
- "/amz/t/rohan-juan-story.jpg": [
-  720,
-  1280
- ],
- "/amz/t/roller-coaster.jpg": [
-  720,
-  1280
- ],
- "/amz/t/skycity-banner.jpg": [
-  720,
-  405
- ],
- "/amz/t/skycity-feed.jpg": [
-  720,
-  900
- ],
- "/amz/t/the-wild.jpg": [
-  900,
-  485
- ],
- "/amz/t/tiranga.jpg": [
-  720,
-  1280
- ],
  "/amz/the-wild.jpg": [
   2400,
   1293
@@ -315,17 +235,5 @@ export const AMZ_DIMS: Record<string, [number, number]> = {
  "/amz/tiranga.jpg": [
   900,
   1600
- ],
- "/amz/v/alice-winter.jpg": [
-  720,
-  1280
- ],
- "/amz/v/canopy.jpg": [
-  720,
-  1280
- ],
- "/amz/v/roller-coaster.jpg": [
-  720,
-  1280
  ]
 };
